@@ -1,0 +1,137 @@
+---
+title: "Final Project Wrangling"
+author: "Stockton Nelson"
+format: pdf
+editor: visual
+---
+
+```{r}
+#Downloading Libraries
+library(tidyverse)
+library(dplyr)
+library(janitor)
+library(stringi)
+```
+
+```{r}
+#Bringing in Basketball Stats Data
+basketball <- read.csv("Player Data.txt")
+basketball <- basketball[-1, ] |>
+  arrange(Player) |>
+  mutate(
+    Player = Player |> 
+      str_replace_all("\\*", "") |>
+      str_replace_all("’", "'") |>
+      stri_trans_general("Latin-ASCII") |> 
+      str_trim())
+
+#Other Variables
+height <- c(81, 82, 82, 86, 81, 82, 83, 81, 84, 85, 83, 82, 85, 86, 83, 82, 82, 84, 83, 83,
+            84, 84, 86, 87, 83, 82, 83, 83, 81, 83, 83, 84, 84, 84, 85, 88, 79, 82, 85, 90)
+weight <- c(240, 240, 253, 240, 255, 215, 210, 210, 282, 213, 265, 270, 235, 245, 240, 265, 245, 255, 243, 242, 280, 248, 225, 240, 255, 215, 250, 225, 264, 284, 260, 240, 230, 258, 325, 235, 245, 235, 275, 310)
+type <- c(1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0)
+
+#Bringing in Basketball Accolades Data
+accolades <- read.csv("NBA_players_clean.csv")
+accolades <- accolades |>
+  unique() |>
+  select(Player, All.Star, All.NBA, All.Rookie, All.Defensive, Scoring.Champ, Most.Improved, 
+         Sixth.Man, MVP, DPOY, ROY, AS.MVP, Finals.MVP, Championships) |>
+  mutate(
+    Player = Player |> 
+      str_replace_all("\\*", "") |>
+      str_replace_all("’", "'") |>
+      stri_trans_general("Latin-ASCII") |> 
+      str_trim()
+  )|>
+  filter(Player %in% c(
+  "Kareem Abdul-Jabbar",
+  "Wilt Chamberlain",
+  "Bill Russell",
+  "Shaquille O'Neal",
+  "Hakeem Olajuwon",
+  "Moses Malone",
+  "David Robinson",
+  "Patrick Ewing",
+  "George Mikan",
+  "Willis Reed",
+  "Bob McAdoo",
+  "Wes Unseld",
+  "Artis Gilmore",
+  "Nate Thurmond",
+  "Robert Parish",
+  "Alonzo Mourning",
+  "Dikembe Mutombo",
+  "Bill Walton",
+  "Dwight Howard",
+  "Yao Ming",
+  "Nikola Jokic",
+  "Joel Embiid",
+  "Anthony Davis",
+  "DeMarcus Cousins",
+  "Marc Gasol",
+  "Al Horford",
+  "Rudy Gobert",
+  "Karl-Anthony Towns",
+  "Brook Lopez",
+  "Bam Adebayo",
+  "Kristaps Porzingis",
+  "DeAndre Jordan",
+  "Naz Reid",
+  "Myles Turner",
+  "Domantas Sabonis",
+  "Nikola Vucevic",
+  "Jarrett Allen",
+  "Jaren Jackson Jr."))
+accolades <- accolades[-9, ]
+accolades[nrow(accolades) + 1, ] <- c("Victor Wembanyama", 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0)
+accolades[nrow(accolades) + 1, ] <- c("Chet Holmgren", 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+#Wrangling Accolades Dataset
+accolades <- accolades |>
+  mutate(modern = type) |>
+  pivot_longer(
+    cols = c(All.Star, All.NBA, All.Rookie, All.Defensive, Scoring.Champ, Most.Improved, 
+         Sixth.Man, MVP, DPOY, ROY, AS.MVP, Finals.MVP, Championships),
+    names_to = "award_category",
+    values_to = "award_count"
+  )
+```
+
+```{r}
+#Wrangling Data
+basketball <- basketball |>
+  mutate(ht = height) |>
+  mutate(wt = weight) |>
+  mutate(modern = type) |>
+  mutate(
+    From = trimws(From),
+    To = trimws(To)
+  ) |>
+  mutate(
+    From = as.numeric(str_extract(From, "^\\d{4}")),
+    To = as.numeric(str_extract(To, "\\d{4}")),
+    years = To - From + 1
+  ) |>
+  mutate(ga = as.numeric(round(G/years, 1))) |>
+  select(Player, Age, years, ht, wt, G, ga, everything(),
+         -Rk, -PTS.G, -To, -From, -Pos, -Team, -X.9999) |>
+  clean_names() |>
+  rename(
+    "2p" = x2p,
+    "2pa" = x2pa,
+    "3p" = x3p,
+    "3pa" = x3pa,
+    "fg_percent" = fg_2,
+    "2p_percent" = x2p_2,
+    "3p_percent" = x3p_2,
+    "ft_percent" = ft_2,
+    "efg" = e_fg
+  )
+```
+
+```{r}
+#Exporting data
+write.csv(basketball, "basketball.csv", row.names = FALSE)
+write.csv(accolades, "accolades.csv", row.names = FALSE)
+```
